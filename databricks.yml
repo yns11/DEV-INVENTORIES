@@ -1,0 +1,74 @@
+# ---------------------------------------------------------------------------
+# Databricks Asset Bundle — solution Inventaires industriels
+#
+# Déploiement :
+#   databricks bundle validate -t dev  --profile <PROFILE>
+#   databricks bundle deploy   -t dev  --profile <PROFILE>
+#   databricks bundle run inventaire_publish_delta -t dev --profile <PROFILE>
+#
+# Prérequis (une fois) :
+#   1. sql/uc_setup.sql exécuté (catalogue, schéma, volume, droits)
+#   2. instance Lakebase créée (databricks postgres create-project) et
+#      renseignée dans var.lakebase_database
+#   3. frontend compilé : cd frontend && npm ci && npm run build
+#   4. ressources attachées à l'app dans l'UI (sql-warehouse, serving-endpoint,
+#      database) — les clés doivent correspondre à app/app.yaml
+# ---------------------------------------------------------------------------
+bundle:
+  name: inventaire-industriel
+
+variables:
+  warehouse_id:
+    description: ID de l'entrepôt SQL utilisé par l'app et les jobs
+  llm_endpoint:
+    description: Endpoint de service de modèles (vision + synthèses)
+    default: databricks-claude-sonnet-4-5
+  lakebase_database:
+    description: Nom de la base Lakebase attachée à l'app
+    default: databricks_postgres
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
+
+resources:
+  apps:
+    inventaire_app:
+      name: inventaire-industriel
+      description: "Pilotage des campagnes d'inventaire (remplace le dispositif Excel)"
+      source_code_path: ./app
+      # Les ressources (sql-warehouse, serving-endpoint, database) s'attachent
+      # dans l'UI de l'app ou via `databricks apps update` ; app/app.yaml les
+      # référence par leurs clés via valueFrom.
+
+  jobs:
+    inventaire_publish_delta:
+      name: "Inventaire — publication Delta"
+      tasks:
+        - task_key: publish
+          notebook_task:
+            notebook_path: ./jobs/publish_to_delta.py
+            base_parameters:
+              uc_catalog: inventaire
+              uc_schema: campagnes
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"   # tous les jours à 05:00 UTC
+        timezone_id: Europe/Paris
+        pause_status: PAUSED   # activer pendant les campagnes
+
+    inventaire_ml_root_causes:
+      name: "Inventaire — ML causes racines"
+      tasks:
+        - task_key: train_and_score
+          notebook_task:
+            notebook_path: ./jobs/ml_root_causes.py
+            base_parameters:
+              uc_catalog: inventaire
+              uc_schema: campagnes
+      schedule:
+        quartz_cron_expression: "0 0 6 ? * MON"  # hebdomadaire
+        timezone_id: Europe/Paris
+        pause_status: PAUSED

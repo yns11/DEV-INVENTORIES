@@ -1,0 +1,15 @@
+# Backend FastAPI — l'app est servie par uvicorn (voir app.yaml)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pydantic>=2.7
+python-multipart>=0.0.9
+openpyxl>=3.1
+# Lakebase (Postgres) — non préinstallé dans le runtime Databricks Apps
+psycopg2-binary>=2.9
+# Accès plateforme Databricks (SDK + entrepôt SQL)
+databricks-sdk>=0.38
+databricks-sql-connector>=3.6
+# Conversion PDF -> images pour l'extraction LLM des scans
+pypdfium2>=4.30
+pillow>=10.3

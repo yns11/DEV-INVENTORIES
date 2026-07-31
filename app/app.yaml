@@ -1,0 +1,33 @@
+# Manifeste Databricks Apps
+# Les ressources sont attachées dans l'UI de l'app (Configure > + Add resource)
+# et référencées ici par leur clé — aucun identifiant en dur.
+command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+env:
+  - name: APP_ENV
+    value: "databricks"
+
+  # Entrepôt SQL (ressource « sql-warehouse ») : requêtes ERP / Delta
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+
+  # Endpoint LLM (ressource « serving-endpoint ») : extraction scans + synthèses
+  - name: LLM_ENDPOINT_NAME
+    valueFrom: serving-endpoint
+
+  # Base Lakebase (ressource « database ») : PGHOST/PGUSER/... sont injectés
+  # automatiquement par la plateforme quand la ressource est attachée.
+
+  # Catalogue/schéma des tables ERP répliquées dans Unity Catalog
+  - name: ERP_CATALOG
+    value: "erp"
+  - name: ERP_SCHEMA
+    value: "dynamics365"
+
+  # Volume UC pour les preuves documentaires (scans)
+  - name: SCANS_VOLUME_PATH
+    value: "/Volumes/inventaire/campagnes/scans"
+
+  # Schéma Postgres applicatif dans Lakebase
+  - name: APP_PG_SCHEMA
+    value: "inventaire"
